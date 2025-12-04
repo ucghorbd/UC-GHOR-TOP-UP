@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uc Ghor BD - User Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        /* ================= VARIABLES & RESET ================= */
+        :root {
+            --primary: #008751;
+            --bg-color: #f4f7fa;
+            --white: #ffffff;
+            --danger: #e74c3c;
+            --warning: #fff3cd;
+            --text-dark: #2c3e50;
+            --gray: #7f8c8d;
+            --radius: 8px;
+            --shadow: 0 2px 10px rgba(0,0,0,0.05);
+            --max-width: 480px;
+            --orange: #e67e22;
+            
+            /* Chat Specific Colors */
+            --chat-bg: #0b141a;
+            --chat-header: #202c33;
+            --chat-incoming: #202c33;
+            --chat-outgoing: #005c4b;
+            --chat-input-bar: #202c33;
+        }
+
+        /* DARK THEME OVERRIDE */
+        :root[data-theme="dark"] {
+            --bg-color: #020617;
+            --white: #0f172a;
+            --text-dark: #e5e7eb;
+            --gray: #9ca3af;
+            --shadow: 0 2px 12px rgba(0,0,0,0.7);
+            --warning: #78350f;
+        }
+        :root[data-theme="dark"] body { background-color: #020617; }
+        :root[data-theme="dark"] .card { border: 1px solid #1f2937; }
+        :root[data-theme="dark"] .bottom-nav { background: #0f172a; border-top: 1px solid #1f2937; }
+        :root[data-theme="dark"] .header { background: #0f172a; border-bottom: 1px solid #1f2937; }
+        :root[data-theme="dark"] .input-group input, 
+        :root[data-theme="dark"] textarea, 
+        :root[data-theme="dark"] select { 
+            background: #1e293b; color: white; border-color: #334155; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', 'Hind Siliguri', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: #eef2f5;
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: var(--max-width);
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            padding-bottom: 75px;
+            overflow-x: hidden;
+        }
+
+        /* HEADER FIX */
+        .fixed-header-wrapper {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            max-width: var(--max-width);
+            z-index: 999;
+            background: var(--white);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        #main-app {
+            padding-top: 110px;
+        }
+        
+        .header {
+            background: var(--white);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { font-size: 20px; font-weight: 700; color: var(--text-dark); display: flex; align-items: center; gap: 5px; }
+        .wallet-badge {
+            background-color: var(--primary);
+            color: #ffffff;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .profile-icon {
+            width: 35px; height: 35px; background: #e3f2fd; color: #1565c0;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; margin-left: 10px;
+        }
+
+        /* AUTH PAGES */
+        .auth-container { padding: 40px 20px; display: flex; flex-direction: column; justify-content: center; height: 90vh; }
+        .auth-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; color: var(--primary); text-align: center; }
+        .auth-subtitle { text-align: center; color: var(--gray); margin-bottom: 30px; font-size: 14px; }
+
+        /* COMMON COMPONENTS */
+        .btn {
+            display: block; width: 100%; padding: 12px;
+            border: none; border-radius: var(--radius);
+            font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; transition: 0.3s;
+        }
+        .btn-primary { background-color: var(--primary); color: #ffffff; }
+        .btn-danger { background-color: var(--danger); color: #ffffff; }
+        .btn-outline { border: 1px solid var(--primary); color: var(--primary); background: transparent; }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        .card {
+            background: var(--white); border-radius: var(--radius);
+            box-shadow: var(--shadow); padding: 15px; margin: 10px 15px;
+        }
+        .section-title {
+            font-size: 18px; font-weight: 700; margin: 20px 15px 10px;
+            color: var(--text-dark); text-transform: uppercase; text-align: center;
+        }
+
+        /* INPUTS */
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 14px; }
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%; padding: 12px; border: 1px solid #ddd;
+            border-radius: var(--radius); font-size: 16px; outline: none; background: var(--white); color: var(--text-dark);
+        }
+        .input-group input:focus { border-color: var(--primary); }
+
+        /* HOME ELEMENTS */
+        .notice-bar {
+            background-color: var(--primary); color: #ffffff;
+            padding: 10px 15px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;
+        }
+        
+        /* DYNAMIC SLIDER */
+        .slider-container { width: 100%; height: 160px; background-color: #ddd; position: relative; overflow: hidden; }
+        .slider-wrapper { display: flex; height: 100%; transition: transform 0.5s ease-in-out; }
+        .slider-slide { min-width: 100%; height: 100%; }
+        .slider-slide img { width: 100%; height: 100%; object-fit: cover; }
+
+        .ticker-container {
+            background: var(--warning); color: #856404; padding: 8px 0;
+            overflow: hidden; white-space: nowrap; font-size: 12px; border-bottom: 1px solid #ffeeba;
+        }
+        .ticker-text { display: inline-block; animation: ticker 20s linear infinite; }
+        @keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+
+        .grid-container { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 15px; }
+        .product-item {
+            background: var(--white); border-radius: var(--radius);
+            box-shadow: var(--shadow); padding: 8px; text-align: center; cursor: pointer;
+        }
+        .product-item img { width: 100%; height: 100px; object-fit: cover; border-radius: 5px; }
+        .product-item h4 { font-size: 13px; margin-top: 8px; font-weight: 600; }
+
+        .action-card-row {
+            display: flex; align-items: center; gap: 15px; background: var(--white);
+            padding: 15px; margin: 10px 15px; border-radius: var(--radius);
+            box-shadow: var(--shadow); cursor: pointer;
+        }
+        .action-icon-box { font-size: 24px; color: var(--primary); width: 30px; text-align: center; }
+
+        /* ORDER PAGE & PACKAGES */
+        .order-top { display: flex; justify-content: space-between; font-weight: bold; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px; }
+        .step-header { font-weight: bold; font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; }
+        .step-badge { background: var(--primary); color: white; width: 25px; height: 25px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; margin-right: 5px; font-weight: bold; }
+        
+        .pay-option-card { border: 1px solid #ddd; border-radius: 8px; padding: 15px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; cursor: pointer; position: relative; background: var(--white); }
+        .pay-option-card.selected { border-color: var(--primary); background: #f0fff4; }
+        :root[data-theme="dark"] .pay-option-card.selected { background: #064e3b; }
+        .pay-check { position: absolute; top: 5px; left: 5px; color: var(--danger); font-size: 12px; }
+
+        .package-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .package-card {
+            background: var(--white); border: 1px solid #ddd; border-radius: 8px;
+            padding: 12px 10px; cursor: pointer; position: relative;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: 0.2s;
+        }
+        .package-card:hover { border-color: #ccc; }
+        .package-card.active-pkg { border: 1.5px solid var(--orange); background: #fff8f0; }
+        :root[data-theme="dark"] .package-card.active-pkg { background: #431407; }
+        .pkg-check-icon { display: none; position: absolute; left: 5px; top: 5px; color: var(--orange); font-size: 12px; }
+        .package-card.active-pkg .pkg-check-icon { display: block; }
+        .pkg-name { font-size: 13px; font-weight: 500; color: var(--text-dark); }
+        .pkg-price { font-size: 13px; font-weight: 700; color: var(--orange); }
+
+        /* ADD MONEY & DYNAMIC METHODS */
+        .methods-row { display: flex; gap: 10px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+        .method-box { border: 2px solid #eee; width: 80px; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--radius); cursor: pointer; background: white; padding: 5px; }
+        .method-box.active { border-color: var(--primary); background: #e8f5e9; }
+        .method-box img { max-width: 50px; max-height: 40px; margin-bottom: 5px; object-fit: contain; }
+        .method-name { font-size: 10px; font-weight: bold; color: #555; }
+        
+        .instruction-card { color: white; padding: 20px; border-radius: var(--radius); margin-bottom: 20px; }
+        .instruction-line { margin-bottom: 10px; font-size: 14px; display: flex; align-items: start; gap: 8px; }
+        .copy-btn { background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px; font-size: 12px; cursor: pointer; border: 1px solid rgba(255,255,255,0.5); }
+
+        /* TRANSACTIONS & ORDERS LIST */
+        .trx-table-header { display: grid; grid-template-columns: 2fr 1.5fr 1fr; background: #eee; padding: 10px; font-weight: bold; font-size: 12px; color: #555; text-align: center; border-bottom: 1px solid #ddd; }
+        :root[data-theme="dark"] .trx-table-header { background: #1e293b; color: #ccc; border-bottom: 1px solid #334155; }
+        
+        .trx-row { display: grid; grid-template-columns: 2fr 1.5fr 1fr; padding: 12px 5px; border-bottom: 1px solid #eee; background: var(--white); align-items: center; text-align: center; font-size: 12px; cursor: pointer; }
+        :root[data-theme="dark"] .trx-row { border-bottom: 1px solid #334155; }
+        
+        .trx-meta { text-align: left; padding-left: 5px; font-size: 11px; color: var(--gray); line-height: 1.4; }
+        .trx-id { font-weight: bold; color: var(--text-dark); font-size: 11px; display:block; margin-top:2px; }
+        
+        .order-item { background: var(--white); padding: 15px; margin: 10px 15px; border-radius: 8px; box-shadow: var(--shadow); border-left: 5px solid #ddd; cursor: pointer; }
+        .st-processing { border-left-color: #ffc107; }
+        .st-approved { border-left-color: var(--primary); }
+        .st-rejected { border-left-color: var(--danger); }
+        .status-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; background: #eee; color: #555; }
+        .sb-processing { background: #fff3cd; color: #856404; }
+        .sb-approved { background: #d4edda; color: #155724; }
+        .sb-rejected { background: #f8d7da; color: #721c24; }
+
+        /* CONTACT MODAL */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: none; align-items: center; justify-content: center; }
+        .modal-content { background: var(--white); width: 90%; max-width: 350px; border-radius: 12px; padding: 20px; text-align: center; position: relative; }
+        .modal-btn-row { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .contact-btn { padding: 12px; border-radius: 8px; color: white; text-decoration: none; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-wa { background-color: #25D366; }
+        .btn-tg { background-color: #0088cc; }
+        .close-modal { position: absolute; top: 10px; right: 15px; font-size: 20px; cursor: pointer; color: #999; }
+
+        /* HOW TO WORK */
+        .video-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); margin: 15px; overflow: hidden; }
+        .video-thumb { height: 180px; background: #000; position: relative; display: flex; justify-content: center; align-items: center; }
+        .video-info { padding: 15px; }
+        .video-info h4 { margin: 0 0 5px 0; font-size: 15px; }
+        .video-info p { margin: 0; font-size: 12px; color: var(--gray); }
+
+        /* ACCOUNT */
+        .profile-header { text-align: center; padding: 20px; background: var(--white); margin-bottom: 15px; }
+        .avatar-circle { width: 70px; height: 70px; background: #e3f2fd; color: #1565c0; border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 15px; margin-bottom: 20px; }
+        .stat-box { background: var(--white); padding: 15px; text-align: center; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid #eee; }
+        :root[data-theme="dark"] .stat-box { border-color: #334155; }
+        .stat-val { font-size: 18px; font-weight: 700; color: var(--primary); }
+        .stat-lbl { font-size: 12px; color: var(--gray); margin-top: 5px; }
+        .balance-bar { background: var(--primary); color: white; padding: 15px; text-align: center; border-radius: var(--radius); margin: 0 15px 15px; font-size: 18px; font-weight: 600; }
+        .verified-badge { background: #e3f2fd; color: #1976d2; padding: 8px; text-align: center; border-radius: var(--radius); margin: 0 15px 20px; font-weight: 500; display: flex; justify-content: center; gap: 5px; }
+        :root[data-theme="dark"] .verified-badge { background: #0f172a; color: #3b82f6; border: 1px solid #1e293b; }
+
+        /* NAV & FAB */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: var(--max-width); height: 65px; background: var(--white); display: flex; justify-content: space-around; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 100; }
+        .nav-item { text-align: center; color: var(--gray); font-size: 11px; cursor: pointer; flex: 1; }
+        .nav-item i { display: block; font-size: 20px; margin-bottom: 3px; }
+        .nav-item.active { color: var(--primary); }
+
+        .fab-wrapper { position: fixed; bottom: 80px; right: 20px; z-index: 200; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .fab-main { background: var(--danger); color: white; padding: 10px 15px; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px; }
+        .fab-menu { display: none; flex-direction: column; gap: 8px; }
+        .fab-item { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; cursor: pointer; }
+        .bg-whatsapp { background: #25D366; } .bg-telegram { background: #0088cc; }
+
+        /* SIDE MENU */
+        .side-menu { position: fixed; top: 0; left: -300px; width: 280px; height: 100%; background: var(--white); z-index: 1000; transition: 0.3s; box-shadow: 2px 0 10px rgba(0,0,0,0.1); overflow-y: auto; }
+        .side-menu.open { left: 0; }
+        .menu-header { padding: 20px; border-bottom: 1px solid #eee; }
+        :root[data-theme="dark"] .menu-header { border-bottom: 1px solid #334155; }
+        .menu-list a { display: flex; align-items: center; padding: 12px 20px; color: var(--text-dark); text-decoration: none; font-size: 15px; border-bottom: 1px solid #f9f9f9; }
+        :root[data-theme="dark"] .menu-list a { border-bottom: 1px solid #1e293b; }
+        .menu-list a i { width: 25px; color: var(--gray); }
+        .support-btn-menu { margin: 20px; background: var(--primary); color: white; text-align: center; padding: 10px; border-radius: var(--radius); display: block; text-decoration: none; }
+        .overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
+        .overlay.active { display: block; }
+
+        /* UTIL */
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+        .empty-state { text-align: center; padding: 50px 20px; color: #999; }
+        .hide { display: none !important; }
+
+        /* LOADING SPINNER */
+        #loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.8); z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+        }
+        :root[data-theme="dark"] #loader { background: rgba(0,0,0,0.8); }
+        .spinner {
+            border: 5px solid #f3f3f3; border-top: 5px solid var(--primary);
+            border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* ================== NEW WHATSAPP STYLE CHAT CSS ================== */
+        .chat-screen {
+            display: flex; flex-direction: column; height: 100vh; width: 100%;
+            background-color: var(--chat-bg); position: fixed; top: 0; left: 0; z-index: 5000;
+        }
+        
+        /* Chat Header */
+        .chat-header {
+            background-color: var(--chat-header); color: #fff; padding: 10px 15px;
+            display: flex; align-items: center; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .chat-back-btn { font-size: 20px; cursor: pointer; color: #fff; margin-right: 5px; }
+        .chat-avatar { font-size: 24px; }
+        .chat-user-info { flex: 1; }
+        .chat-user-name { font-weight: 600; font-size: 16px; margin-bottom: 2px; }
+        .chat-user-status { font-size: 11px; color: #b4b4b4; }
+        
+        /* Chat Body */
+        .chat-body {
+            flex: 1; overflow-y: auto; padding: 20px 15px;
+            background-image: radial-gradient(circle, #202c33 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-color: #0b141a;
+        }
+        
+        /* Chat Bubbles */
+        .chat-bubble {
+            max-width: 75%; padding: 8px 12px; border-radius: 8px;
+            margin-bottom: 10px; position: relative; font-size: 14px; line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .chat-msg-left {
+            align-self: flex-start; background-color: var(--chat-incoming); color: #fff;
+            border-top-left-radius: 0; float: left; clear: both;
+        }
+        .chat-msg-right {
+            align-self: flex-end; background-color: var(--chat-outgoing); color: #fff;
+            border-top-right-radius: 0; float: right; clear: both;
+        }
+        .chat-time {
+            font-size: 10px; color: rgba(255,255,255,0.6); text-align: right; margin-top: 4px; display: block;
+        }
+        
+        /* Chat Footer */
+        .chat-footer {
+            background-color: var(--chat-input-bar); padding: 8px 10px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .chat-input-wrapper {
+            flex: 1; background-color: #2a3942; border-radius: 20px;
+            padding: 8px 15px; display: flex; align-items: center;
+        }
+        .chat-input {
+            width: 100%; background: transparent; border: none; outline: none;
+            color: #fff; font-size: 15px; max-height: 100px; resize: none;
+        }
+        .chat-action-btn {
+            color: #8696a0; font-size: 20px; cursor: pointer; padding: 5px;
+        }
+        .chat-send-btn {
+            background-color: var(--primary); color: white; width: 40px; height: 40px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 18px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="loader"><div class="spinner"></div></div>
+
+<div class="container">
+
+    <div id="maintenance-screen" style="display:none; text-align:center; padding:50px; height:100vh; background:white; z-index:10000; position:fixed; top:0; width:100%; max-width:480px;">
+        <i class="fas fa-tools" style="font-size:50px; color:var(--orange);"></i>
+        <h2 style="margin-top:20px;">Maintenance Mode</h2>
+        <p>আমরা সিস্টেম আপডেট করছি। দয়া করে কিছুক্ষণ পর আবার চেষ্টা করুন।</p>
+    </div>
+
+    <div id="pg-login" class="page-section">
+        <div class="auth-container">
+            <div style="text-align:center; margin-bottom:20px;">
+                <i class="fas fa-gem" style="font-size:50px; color:var(--primary);"></i>
+            </div>
+            <div class="auth-title">Welcome Back</div>
+            <div class="auth-subtitle">Login to your account</div>
+            
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" id="loginEmail" placeholder="Enter email">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="loginPass" placeholder="******">
+            </div>
+            
+            <div style="text-align:right; margin-top:5px; margin-bottom:15px; font-size:13px;">
+              <span style="color:var(--primary); cursor:pointer;" onclick="handleForgotPassword()">
+                Forgot Password?
+              </span>
+            </div>
+
+            <button class="btn btn-primary" onclick="handleLogin()">LOGIN</button>
+            
+            <div style="text-align:center; margin-top:20px; font-size:14px;">
+                Don't have an account? <span style="color:var(--primary); cursor:pointer; font-weight:bold;" onclick="router('register')">Register</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="pg-register" class="page-section">
+        <div class="auth-container">
+            <div class="auth-title">Create Account</div>
+            <div class="auth-subtitle">Join us today!</div>
+            
+            <div class="input-group">
+                <label>Full Name</label>
+                <input type="text" id="regName" placeholder="Your Name">
+            </div>
+            <div class="input-group">
+                <label>Mobile Number (11 Digit)</label>
+                <input type="number" id="regMobile" placeholder="01XXXXXXXXX">
+            </div>
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" id="regEmail" placeholder="example@mail.com">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="regPass" placeholder="******">
+            </div>
+            <div class="input-group">
+                <label>Referral Code (Optional)</label>
+                <input type="text" id="regRef" placeholder="Enter Referral Code">
+            </div>
+            
+            <button class="btn btn-primary" onclick="handleRegister()">REGISTER</button>
+            
+            <div style="text-align:center; margin-top:20px; font-size:14px;">
+                Already have an account? <span style="color:var(--primary); cursor:pointer; font-weight:bold;" onclick="router('login')">Login</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="hide">
+        
+        <div class="fixed-header-wrapper">
+            <header class="header">
+                <div class="logo"><i class="fas fa-gem" style="color:var(--primary)"></i> UC GHOR</div>
+                <div style="display:flex; align-items:center;">
+                    <div class="theme-toggle" onclick="toggleTheme()" style="margin-right:8px; cursor:pointer; font-size:18px;">
+                        <i id="themeIcon" class="fas fa-moon"></i>
+                    </div>
+                    <div style="position:relative; margin-right:10px; cursor:pointer;" onclick="router('notifications')">
+                        <i class="fas fa-bell"></i>
+                        <span id="notifBadge" style="position:absolute; top:-5px; right:-5px; background:red; color:white; border-radius:50%; font-size:10px; padding:2px 5px; display:none;">0</span>
+                    </div>
+
+                    <div class="wallet-badge"><i class="fas fa-wallet"></i> <span id="headerBalance">0.00</span> ৳</div>
+                    <div class="profile-icon" onclick="toggleSideMenu()"><i class="fas fa-user"></i></div>
+                </div>
+            </header>
+            
+            <div class="notice-bar" id="noticeBar">
+                <span id="noticeText">...</span>
+                <i class="fas fa-times" style="cursor:pointer" onclick="document.getElementById('noticeBar').style.display='none'"></i>
+            </div>
+        </div>
+
+        <div id="pg-home" class="page-section">
+            <div class="slider-container">
+                <div class="slider-wrapper" id="sliderWrapper"></div>
+            </div>
+            <div class="ticker-container">
+                <div class="ticker-text" id="tickerText">Loading notice...</div>
+            </div>
+            <div id="hotProductsSection" style="display:none;">
+                <div class="section-title">HOT PRODUCTS</div>
+                <div id="offerListContainer"></div>
+            </div>
+            <div id="dynamicGamesContainer"></div>
+            <div class="action-card-row" style="background:#222; color:white;">
+                <div class="action-icon-box"><i class="fab fa-google-play"></i></div>
+                <div><h5 style="margin:0">Download App</h5><small>Click Here</small></div>
+            </div>
+            <div class="action-card-row" style="background:#0088cc; color:white;" onclick="openContactModal()">
+                <div class="action-icon-box" style="color:white"><i class="fab fa-telegram"></i></div>
+                <div><h5 style="margin:0">Join Telegram</h5><small>For Updates</small></div>
+            </div>
+        </div>
+
+        <div id="pg-notifications" class="page-section">
+          <div class="section-title">NOTIFICATIONS</div>
+          <div id="notifListContainer" style="padding:0 15px 80px 15px;">
+            <div class="empty-state">Loading...</div>
+          </div>
+        </div>
+
+        <div id="pg-activity" class="page-section">
+          <div class="section-title">MY ACTIVITY</div>
+          <div id="activityListContainer" style="padding:0 15px 80px 15px;">
+            <div class="empty-state">Loading...</div>
+          </div>
+        </div>
+
+        <div id="pg-settings" class="page-section">
+          <div class="section-title">SETTINGS</div>
+          <div class="card">
+            <h5 style="margin-bottom:10px;">Profile Information</h5>
+            <div class="input-group"><label>Full Name</label><input type="text" id="st_name" placeholder="Your Name"></div>
+            <div class="input-group"><label>Mobile Number</label><input type="text" id="st_phone" placeholder="01XXXXXXXXX"></div>
+            <div class="input-group"><label>Email (Read Only)</label><input type="email" id="st_email" disabled></div>
+            <button class="btn btn-primary" onclick="handleProfileUpdate()">Save Changes</button>
+          </div>
+          <div class="card">
+            <h5 style="margin-bottom:10px;">Change Password</h5>
+            <div class="input-group"><label>New Password</label><input type="password" id="st_new_pass" placeholder="******"></div>
+            <div class="input-group"><label>Confirm New Password</label><input type="password" id="st_new_pass2" placeholder="******"></div>
+            <button class="btn btn-outline" onclick="handleChangePassword()">Update Password</button>
+          </div>
+        </div>
+
+        <div id="pg-referral" class="page-section">
+          <div class="section-title">REFERRAL DETAILS</div>
+          <div class="card">
+            <h5 style="margin-bottom:10px;">Your Referral Summary</h5>
+            <p style="font-size:13px; margin-bottom:5px;">Code: <b id="refd_code">----</b></p>
+            <p style="font-size:13px; margin-bottom:5px;">Total Referred Users: <b id="refd_count">0</b></p>
+            <p style="font-size:13px;">Referral Earnings: <b id="refd_earnings">0</b> ৳</p>
+          </div>
+          <div class="card">
+            <h5 style="margin-bottom:10px;">Referred Users</h5>
+            <div id="refUserList"><div class="empty-state">Loading...</div></div>
+          </div>
+        </div>
+
+        <div id="pg-livechat" class="page-section" style="padding:0; margin:0; background:var(--chat-bg);">
+            <div class="chat-screen">
+                <div class="chat-header">
+                    <div class="chat-back-btn" onclick="router('home')"><i class="fas fa-arrow-left"></i></div>
+                    <div class="chat-avatar">🧑‍💼</div>
+                    <div class="chat-user-info">
+                        <div class="chat-user-name" id="chatUserNameDisplay">Support Admin</div>
+                        <div class="chat-user-status">Online</div>
+                    </div>
+                </div>
+                
+                <div class="chat-body" id="liveChatMessages">
+                    <div class="empty-state" style="color:#888;">Connecting to support...</div>
+                </div>
+                
+                <div class="chat-footer">
+                    <div class="chat-action-btn"><i class="far fa-smile"></i></div>
+                    <div class="chat-input-wrapper">
+                        <input type="text" class="chat-input" id="liveChatInput" placeholder="Message">
+                    </div>
+                    <div class="chat-send-btn" onclick="sendLiveChatMessage()"><i class="fas fa-paper-plane"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="pg-tickets" class="page-section">
+          <div class="section-title">SUPPORT TICKETS</div>
+          <div style="padding:0 15px; margin-bottom:10px;">
+            <button class="btn btn-primary" onclick="openNewTicketPage()">+ New Ticket</button>
+          </div>
+          <div id="ticketListContainer" style="padding:0 15px 80px 15px;">
+            <div class="empty-state">Loading...</div>
+          </div>
+        </div>
+
+        <div id="pg-ticket-new" class="page-section">
+          <div class="section-title">NEW TICKET</div>
+          <div class="card">
+            <div class="input-group"><label>Subject</label><input type="text" id="tk_subject" placeholder="Issue title"></div>
+            <div class="input-group"><label>Message</label><textarea id="tk_message" placeholder="Describe problem..." style="min-height:120px;"></textarea></div>
+            <button class="btn btn-primary" onclick="submitNewTicket()">Submit Ticket</button>
+            <button class="btn btn-outline" style="margin-top:10px;" onclick="router('tickets')">Cancel</button>
+          </div>
+        </div>
+
+        <div id="pg-ticket-details" class="page-section">
+          <div class="section-title">TICKET DETAILS</div>
+          <div class="card">
+            <h4 id="tdk_subject" style="margin-bottom:5px;"></h4>
+            <p style="font-size:12px; color:#777; margin-bottom:5px;"><span id="tdk_id"></span><br>Status: <span id="tdk_status" class="status-badge sb-processing">Open</span></p>
+          </div>
+          <div id="ticketMessagesContainer" style="padding:0 15px; max-height:55vh; overflow-y:auto; margin-bottom:10px;">
+            <div class="empty-state">Loading...</div>
+          </div>
+          <div class="card" style="position:sticky; bottom:65px; margin:0 15px 80px 15px;">
+            <div class="input-group" style="margin-bottom:8px;">
+              <textarea id="tdk_reply" placeholder="Write a reply..." style="min-height:60px;"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="sendTicketReply()">Send Reply</button>
+            <button class="btn btn-outline" style="margin-top:5px;" onclick="router('tickets')">Back to Tickets</button>
+          </div>
+        </div>
+
+        <div id="pg-order-form" class="page-section">
+            <div class="card" style="margin-top:15px;">
+                <div class="order-top">
+                    <span id="orderTitleDisplay">Title</span>
+                    <span style="color:orange;" id="orderPriceDisplay">0 TK</span>
+                </div>
+            </div>
+            <div style="padding:0 15px;">
+                <p style="color:#e74c3c; font-size:14px; margin-bottom:15px;"><i class="far fa-share-square"></i> কিভাবে অর্ডার করবেন ?</p>
+                <div id="packageSelectionSection">
+                    <div class="step-header"><div class="step-badge">1</div> Select Recharge</div>
+                    <div id="packageGridContainer" class="package-grid"></div>
+                </div>
+                <div class="step-header"><div class="step-badge">2</div> Account Info</div>
+                <div class="card" style="margin:0 0 20px 0;">
+                    <label style="font-weight:bold; font-size:14px;">Player Id / Info</label>
+                    <input type="text" id="playerIdInput" placeholder="Player Id" style="width:100%; padding:10px; margin:5px 0 15px 0; border:1px solid #ddd; border-radius:5px;">
+                    <button class="btn btn-primary" onclick="checkUID()">আইডি চেক করুন (Demo)</button>
+                </div>
+                <div class="step-header"><div class="step-badge">3</div> Select one option</div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div class="pay-option-card selected" onclick="selectPayOption(this, 'wallet')">
+                        <div class="pay-check"><i class="fas fa-check"></i></div>
+                        <img src="https://via.placeholder.com/30/orange/fff?text=W" alt="">
+                        <div><b>Wallet Pay</b></div>
+                    </div>
+                    <div class="pay-option-card" onclick="selectPayOption(this, 'instant')">
+                        <img src="https://via.placeholder.com/60x30/fff/red?text=Auto" alt="">
+                        <div style="font-size:12px;"><b>Instant Pay</b></div>
+                    </div>
+                </div>
+                <div style="text-align:center; margin:20px 0; font-size:12px; color:#666;">
+                    <i class="fas fa-info-circle"></i> আপনার একাউন্ট ব্যালেন্স ৳ <span id="orderPageBalance">0.00</span>
+                </div>
+                <button class="btn btn-primary" id="btnConfirmOrder" onclick="confirmOrder()">Buy Now</button>
+                <button class="btn btn-outline" style="margin-top:10px;" onclick="router('home')">Cancel</button>
+            </div>
+        </div>
+
+        <div id="pg-addmoney" class="page-section">
+            <div class="section-title">ADD MONEY</div>
+            <div id="am_step1" style="padding: 0 15px;">
+                <div class="card">
+                    <label class="input-label" style="font-weight:bold; font-size:14px; margin-bottom:5px; display:block;">Enter the amount</label>
+                    <input type="number" id="amAmount" class="input-group input" style="width:100%; border:1px solid #ddd; padding:10px; border-radius:5px;" value="50">
+                    <br><br>
+                    <button class="btn btn-primary" onclick="amGoToStep2()">Click Here To Add Money</button>
+                </div>
+                <div class="card" id="addMoneyVideoContainer"></div>
+            </div>
+            <div id="am_step2" style="display:none; padding: 0 15px;">
+                <div class="card" style="text-align:center;">
+                    <h3><span id="displayAmount">0</span> Tk</h3>
+                    <p style="color:#777; font-size:13px; margin-bottom:15px;">Select Payment Method</p>
+                    <div class="methods-row" id="paymentMethodsContainer"></div>
+                </div>
+                <button class="btn btn-outline" style="margin:0 15px;" onclick="amBackToStep1()">Back</button>
+            </div>
+            <div id="am_step3" style="display:none; padding: 0 15px;">
+                <div class="instruction-card" id="instructionCard" style="background:#e73627;">
+                    <h3 style="text-align:center; margin-bottom:20px;">ট্রানজেকশন আইডি দিন</h3>
+                    <div class="instruction-line"><i class="fas fa-circle" style="font-size:8px; margin-top:6px;"></i> <span><b id="dialCode">*167#</b> ডায়াল করে মেনুতে যান।</span></div>
+                    <div class="instruction-line"><i class="fas fa-circle" style="font-size:8px; margin-top:6px;"></i> <span>"Send Money" এ ক্লিক করুন।</span></div>
+                    <div class="instruction-line"><i class="fas fa-circle" style="font-size:8px; margin-top:6px;"></i> <span>প্রাপক নম্বর: <b id="adminNumber">01xxxx</b> <span class="copy-btn">Copy</span></span></div>
+                    <div class="instruction-line"><i class="fas fa-circle" style="font-size:8px; margin-top:6px;"></i> <span>টাকার পরিমাণ: <b id="finalAm">50</b></span></div>
+                    <div class="input-group" style="margin-top:20px;">
+                        <input type="text" id="trxIDInput" placeholder="ট্রানজেকশন আইডি দিন" class="input-group input" style="width:100%; border:none; padding:10px; border-radius:5px; color:black;">
+                    </div>
+                    <button class="btn btn-warning" id="btnSubmitTrx" style="background:#ffc107; color:black; font-weight:bold; margin-top:10px;" onclick="submitVerify()">VERIFY</button>
+                </div>
+                <button class="btn btn-danger" onclick="resetAddMoney()">CANCEL</button>
+            </div>
+        </div>
+
+        <div id="pg-transactions" class="page-section">
+            <div class="section-title">All Transaction</div>
+            <div class="card" style="margin:0 15px 10px 15px; padding:10px;">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <select id="trxFilterStatus" class="input-group" style="flex:1; padding:8px; margin:0; font-size:12px;">
+                    <option value="ALL">All Status</option><option value="Processing">Processing</option>
+                    <option value="Approved">Approved</option><option value="Rejected">Rejected</option>
+                  </select>
+                  <input id="trxFilterText" type="text" placeholder="Search..." style="flex:2; padding:8px; margin:0; font-size:12px;">
+                  <button class="btn btn-primary" style="flex:0 0 auto; padding:8px 10px; font-size:12px; width:auto;" onclick="applyTrxFilters()">Filter</button>
+                  <button class="btn btn-outline" style="flex:0 0 auto; padding:8px 10px; font-size:12px; width:auto;" onclick="resetTrxFilters()">Reset</button>
+                </div>
+            </div>
+            <div class="card" style="padding:0; overflow:hidden;">
+                <div class="trx-table-header"><div>DETAILS</div> <div>INFO</div> <div>AMOUNT</div></div>
+                <div id="trxListContainer"><div class="trx-row" style="text-align:center; color:#999; padding:20px;">Loading...</div></div>
+            </div>
+        </div>
+
+        <div id="pg-trx-details" class="page-section">
+            <div class="section-title">TRANSACTION DETAILS</div>
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div><h4 id="td_trx" style="margin-bottom:5px;"></h4><small id="td_id" style="color:#777;"></small></div>
+                    <span id="td_status_badge" class="status-badge sb-processing">Processing</span>
+                </div>
+                <p id="td_date" style="font-size:12px; color:#777; margin-top:8px;"></p>
+            </div>
+            <div class="card">
+                <h5>Payment Info</h5>
+                <p style="font-size:14px; margin-top:5px;">Amount: <b id="td_amount"></b> ৳ <br>Method: <b id="td_method"></b></p>
+            </div>
+            <div class="card">
+                <h5>Account Info</h5>
+                <p style="font-size:14px; margin-top:5px;">Admin Number: <b id="td_admin_number"></b><br>Your Phone: <b id="td_user_phone"></b></p>
+            </div>
+            <div class="card"><h5>Status & Note</h5><p id="td_note" style="font-size:13px; color:#666;">No additional note.</p></div>
+            <button class="btn btn-outline" onclick="router('transactions')">Back to Transactions</button>
+        </div>
+
+        <div id="pg-orders" class="page-section">
+            <div class="section-title">MY ORDERS</div>
+            <div class="card" style="margin:0 15px 10px 15px; padding:10px;">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <select id="orderFilterStatus" class="input-group" style="flex:1; padding:8px; margin:0; font-size:12px;">
+                    <option value="ALL">All Status</option><option value="Processing">Processing</option>
+                    <option value="Approved">Approved</option><option value="Rejected">Rejected</option>
+                  </select>
+                  <input id="orderFilterText" type="text" placeholder="Search..." style="flex:2; padding:8px; margin:0; font-size:12px;">
+                  <button class="btn btn-primary" style="flex:0 0 auto; padding:8px 10px; font-size:12px; width:auto;" onclick="applyOrderFilters()">Filter</button>
+                  <button class="btn btn-outline" style="flex:0 0 auto; padding:8px 10px; font-size:12px; width:auto;" onclick="resetOrderFilters()">Reset</button>
+                </div>
+            </div>
+            <div id="orderListContainer"><div class="empty-state">Loading...</div></div>
+            <div style="text-align:center; margin-top:20px;"><button class="btn btn-danger" style="width:auto; display:inline-block;" onclick="router('home')">ORDER NOW</button></div>
+        </div>
+
+        <div id="pg-order-details" class="page-section">
+            <div class="section-title">ORDER DETAILS</div>
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div><h4 id="od_title" style="margin-bottom:5px;"></h4><small id="od_id" style="color:#777;"></small></div>
+                    <span id="od_status_badge" class="status-badge sb-processing">Processing</span>
+                </div>
+                <p id="od_date" style="font-size:12px; color:#777; margin-top:8px;"></p>
+            </div>
+            <div class="card">
+                <h5>Account Info</h5>
+                <p style="font-size:14px; margin-top:5px;">Player ID: <b id="od_uid"></b><br>Method: <b id="od_method"></b></p>
+            </div>
+            <div class="card"><h5>Payment Info</h5><p style="font-size:14px; margin-top:5px;">Price: <b id="od_price"></b> TK</p></div>
+            <div class="card"><h5>Status & Note</h5><p id="od_note" style="font-size:13px; color:#666;">No additional note.</p></div>
+            <button class="btn btn-outline" onclick="router('orders')">Back to Orders</button>
+        </div>
+
+        <div id="pg-howtowork" class="page-section">
+            <div class="section-title">HOW TO WORK</div>
+            <div style="padding:0 15px;" id="videoListContainer"></div>
+        </div>
+
+        <div id="pg-account" class="page-section">
+            <div class="card" style="text-align:center; padding:20px;">
+                <div class="avatar-circle"><i class="fas fa-user"></i></div>
+                <h3>Hi, <span id="profileName">...</span></h3>
+                <p style="color:#666;">Available Balance : <span id="acBalance">0.00</span> Tk</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-box"><div class="stat-val" id="profilePin">...</div><div class="stat-lbl">Support Pin</div></div>
+                <div class="stat-box"><div class="stat-val"><span id="weeklySpent">0</span> ৳</div><div class="stat-lbl">Weekly Spent</div></div>
+                <div class="stat-box"><div class="stat-val"><span id="totalSpent">0</span> ৳</div><div class="stat-lbl">Total Spent</div></div>
+                <div class="stat-box"><div class="stat-val" id="totalOrder">0</div><div class="stat-lbl">Total Order</div></div>
+            </div>
+            <div class="card">
+              <h5 style="margin-bottom:10px;">Referral</h5>
+              <p style="font-size:14px; margin-bottom:8px;">Your Referral Code: <b id="ref_code">----</b> <span style="font-size:12px; color:var(--primary); cursor:pointer; margin-left:8px;" onclick="copyReferralCode()">Copy</span></p>
+              <p style="font-size:13px; color:#555; margin-bottom:5px;">Total Referred: <b id="ref_count">0</b></p>
+              <p style="font-size:13px; color:#555;">Earnings: <b id="ref_earnings">0</b> ৳</p>
+              <button class="btn btn-outline" style="margin-top:10px;" onclick="router('referral')">View Details</button>
+            </div>
+            <div class="section-title" style="margin-left:15px; font-size:16px;">Account Information</div>
+            <div class="balance-bar">Available Balance <div style="font-size:24px; margin-top:5px;"><span id="largeBalance">0.00</span>৳</div></div>
+            <div class="verified-badge"><i class="fas fa-check-circle"></i> Account Verified!</div>
+            <div class="card">
+                <h5 style="margin-bottom:10px;">User Information</h5>
+                <p style="font-size:14px; margin-bottom:5px;"><b>Email:</b> <span id="profileEmail">...</span></p>
+                <p style="font-size:14px;"><b>Phone:</b> <span id="profilePhone">...</span></p>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="contactModal">
+            <div class="modal-content">
+                <div class="close-modal" onclick="closeContactModal()">&times;</div>
+                <h3 style="margin-bottom:10px;">Contact Us</h3>
+                <p style="font-size:13px; color:#666;">আমাদের সাথে যোগাযোগ করতে নিচের অপশন ব্যবহার করুন</p>
+                <div class="modal-btn-row">
+                    <a href="#" id="modalWaLink" class="contact-btn btn-wa" target="_blank"><i class="fab fa-whatsapp"></i> Chat on WhatsApp</a>
+                    <a href="#" id="modalTgLink" class="contact-btn btn-tg" target="_blank"><i class="fab fa-telegram"></i> Chat on Telegram</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="fab-wrapper">
+            <div class="fab-menu" id="fabMenu">
+                <div class="fab-item bg-whatsapp" id="fabWhatsapp"><i class="fab fa-whatsapp"></i></div>
+                <div class="fab-item bg-telegram" id="fabTelegram"><i class="fab fa-telegram-plane"></i></div>
+            </div>
+            <div class="fab-main" onclick="openLiveChat()">
+                <span style="font-size:12px; font-weight:bold;">সাহায্য লাগবে ?</span>
+                <i class="fas fa-comments"></i>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="router('home')" id="nav-home"><i class="fas fa-home"></i> Home</div>
+            <div class="nav-item" onclick="router('addmoney')" id="nav-addmoney"><i class="fas fa-plus-square"></i> Add Money</div>
+            <div class="nav-item" onclick="router('orders')" id="nav-orders"><i class="fas fa-shopping-cart"></i> Orders</div>
+            <div class="nav-item" onclick="router('howtowork')" id="nav-howtowork"><i class="fas fa-video"></i> Tutorials</div>
+            <div class="nav-item" onclick="router('account')" id="nav-account"><i class="fas fa-user-circle"></i> Account</div>
+        </nav>
+
+        <div class="overlay" id="overlay" onclick="toggleSideMenu()"></div>
+        <div class="side-menu" id="sideMenu">
+            <div class="menu-header">
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <div class="avatar-circle" style="width:50px; height:50px; font-size:20px; margin:0;"><i class="fas fa-user"></i></div>
+                    <div class="menu-user-info">
+                        <div style="font-weight:bold;" id="sideName">Hi, User</div>
+                        <div style="font-size:12px; color:#666;" id="sideEmail">...</div>
+                        <div class="logout-btn" onclick="handleLogout()" style="cursor:pointer; color:red; margin-top:5px;"><i class="fas fa-power-off"></i> Logout</div>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-list">
+                <a href="#" onclick="router('account'); toggleSideMenu()"><i class="fas fa-home"></i> My Account</a>
+                <a href="#" onclick="router('orders'); toggleSideMenu()"><i class="fas fa-bookmark"></i> My Orders</a>
+                <a href="#" onclick="router('transactions'); toggleSideMenu()"><i class="fas fa-list"></i> My Transaction</a>
+                <a href="#" onclick="router('addmoney'); toggleSideMenu()"><i class="fas fa-wallet"></i> Add Money</a>
+                <a href="#" onclick="router('activity'); toggleSideMenu()"><i class="fas fa-history"></i> Activity Log</a>
+                <a href="#" onclick="router('settings'); toggleSideMenu()"><i class="fas fa-cog"></i> Settings</a>
+                <a href="#" onclick="router('referral'); toggleSideMenu()"><i class="fas fa-users"></i> Referral</a>
+                <a href="#" onclick="router('tickets'); toggleSideMenu()"><i class="fas fa-life-ring"></i> Support Tickets</a>
+                <a href="#" onclick="openLiveChat(); toggleSideMenu()"><i class="fas fa-comments"></i> Live Chat</a>
+                <a href="#" onclick="openContactModal(); toggleSideMenu()"><i class="fas fa-info-circle"></i> Contact Us</a>
+            </div>
+            <a href="#" id="sideSupport" class="support-btn-menu"><i class="fas fa-headset"></i> Support</a>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    // ================== FIREBASE CONFIGURATION ==================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCiUCDeRKBVG5mLyjP6vIosvg8P1lcnnqo",
+      authDomain: "uc-ghor-bd-34a08.firebaseapp.com",
+      projectId: "uc-ghor-bd-34a08",
+      storageBucket: "uc-ghor-bd-34a08.firebasestorage.app",
+      messagingSenderId: "369788545618",
+      appId: "1:369788545618:web:22bebdd37ba266e0910d8b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // ================== GLOBAL VARIABLES ==================
+    let currentUserData = null;
+    let currentUserUid = null;
+    let userListener = null;
+    let globalConfig = {}; 
+    
+    // Listeners & Filter States
+    let notifListener = null;
+    let supportChatListener = null; // Single Listener for Chat
+    let ticketMessagesListener = null;
+    let unreadCount = 0;
+    
+    let orderFilterStatus = 'ALL';
+    let orderFilterText = '';
+    let trxFilterStatus = 'ALL';
+    let trxFilterText = '';
+
+    // ================== INITIALIZATION ==================
+    window.onload = function() {
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        setTheme(savedTheme);
+        fetchGlobalSettings();
+        
+        auth.onAuthStateChanged((user) => {
+            const loader = document.getElementById('loader');
+            if (user) {
+                currentUserUid = user.uid;
+                listenToUserData(user.uid);
+                listenToNotifications(user.uid);
+                router('home');
+                renderDynamicHome();
+                renderSlider();
+                renderOffers();
+            } else {
+                currentUserData = null;
+                currentUserUid = null;
+                if(userListener) userListener();
+                if(notifListener) notifListener();
+                if(supportChatListener) supportChatListener();
+                if(ticketMessagesListener) ticketMessagesListener();
+                router('login');
+                loader.style.display = 'none';
+            }
+        });
+    };
+
+    function fetchGlobalSettings() {
+        db.collection('adminSettings').doc('config').onSnapshot(doc => {
+            if(doc.exists) {
+                globalConfig = doc.data();
+                if(globalConfig.maintenance_mode === 'ON') {
+                    document.getElementById('maintenance-screen').style.display = 'block';
+                    document.getElementById('main-app').style.display = 'none';
+                } else {
+                    document.getElementById('maintenance-screen').style.display = 'none';
+                }
+                const waLink = "https://wa.me/88" + globalConfig.whatsapp_number;
+                document.getElementById('modalWaLink').href = waLink;
+                document.getElementById('modalTgLink').href = globalConfig.telegram_link || "#";
+                document.getElementById('fabWhatsapp').onclick = () => window.open(waLink, '_blank');
+                document.getElementById('fabTelegram').onclick = () => window.open(globalConfig.telegram_link, '_blank');
+                document.getElementById('sideSupport').href = globalConfig.support_call || "#";
+                document.getElementById('noticeText').innerText = globalConfig.notice_text || "Welcome";
+                document.getElementById('tickerText').innerText = globalConfig.ticker_text || "Welcome to UC Ghor";
+                if(globalConfig.notice_text) document.getElementById('noticeBar').style.display = 'flex';
+            }
+        });
+    }
+
+    // ================== THEME LOGIC ==================
+    function setTheme(theme) {
+      const root = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      if (!icon) return;
+      if (theme === 'dark') {
+        root.setAttribute('data-theme', 'dark');
+        localStorage.setItem('theme', 'dark');
+        icon.classList.remove('fa-moon'); icon.classList.add('fa-sun');
+      } else {
+        root.setAttribute('data-theme', 'light');
+        localStorage.setItem('theme', 'light');
+        icon.classList.remove('fa-sun'); icon.classList.add('fa-moon');
+      }
+    }
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      setTheme(current === 'dark' ? 'light' : 'dark');
+    }
+
+    // ================== AUTHENTICATION & REFERRAL SYSTEM UPDATED ==================
+    
+    // FIX: Using Random Code to avoid Admin Permission Error
+    function generateReferralCode() {
+        return "REF" + Math.floor(100000 + Math.random() * 900000);
+    }
+
+    // NEW: Function to assign code to old users if missing
+    function checkAndAssignReferralCode(uid, currentData) {
+        if (!currentData.referral_code) {
+            const newCode = generateReferralCode();
+            db.collection('users').doc(uid).update({
+                referral_code: newCode,
+                referral_count: currentData.referral_count || 0,
+                referral_earnings: currentData.referral_earnings || 0
+            });
+        }
+    }
+
+    function listenToUserData(uid) {
+        userListener = db.collection('users').doc(uid).onSnapshot((doc) => {
+            document.getElementById('loader').style.display = 'none';
+            if (doc.exists) {
+                currentUserData = doc.data();
+                checkAndAssignReferralCode(uid, currentUserData);
+                updateUI(currentUserData);
+            } else { auth.signOut(); }
+        });
+    }
+
+    function handleLogin() {
+        const email = document.getElementById('loginEmail').value;
+        const pass = document.getElementById('loginPass').value;
+        if(!email || !pass) { alert("Please enter email and password"); return; }
+        
+        document.getElementById('loader').style.display = 'flex';
+        auth.signInWithEmailAndPassword(email, pass).then((cred) => {
+            logActivity({ type: 'login', title: 'User Logged In', message: '', ref_type: null, ref_id: null });
+        }).catch((error) => {
+            document.getElementById('loader').style.display = 'none';
+            alert("Login Failed: " + error.message);
+        });
+    }
+
+    // UPDATED: Handle Register with Random Code to fix Crash
+    async function handleRegister() {
+        const name = document.getElementById('regName').value.trim();
+        const phone = document.getElementById('regMobile').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const pass = document.getElementById('regPass').value;
+        const regRef = document.getElementById('regRef').value.trim();
+
+        if (!name || !phone || !email || !pass) {
+            return alert("Please fill all fields");
+        }
+
+        document.getElementById('loader').style.display = 'flex';
+
+        try {
+            // 1. Create Auth User
+            const cred = await auth.createUserWithEmailAndPassword(email, pass);
+            const uid = cred.user.uid;
+            
+            // 2. Generate Random Referral Code (Fixes Permission Error)
+            const myRefCode = generateReferralCode();
+            const supportPin = "1" + Math.floor(1000 + Math.random() * 9000);
+
+            let userData = {
+                name: name, phone: phone, email: email, balance: 0,
+                pin: supportPin, regDate: firebase.firestore.FieldValue.serverTimestamp(),
+                referral_code: myRefCode,
+                referred_by_code: null, referred_by_uid: null,
+                referral_count: 0, referral_earnings: 0
+            };
+
+            // 3. Handle Referrer Logic
+            if (regRef) {
+                const referrerSnap = await db.collection('users').where('referral_code', '==', regRef).limit(1).get();
+                
+                if (!referrerSnap.empty) {
+                    const refDoc = referrerSnap.docs[0];
+                    const refUid = refDoc.id;
+                    const bonusAmount = globalConfig.referral_bonus_per_user || 0; 
+
+                    userData.referred_by_code = regRef;
+                    userData.referred_by_uid = refUid;
+
+                    const refUserRef = db.collection('users').doc(refUid);
+                    const newUserRef = db.collection('users').doc(uid);
+
+                    // Transaction for Bonus
+                    await db.runTransaction(async (t) => {
+                        const refDocData = await t.get(refUserRef);
+                        if (!refDocData.exists) throw "Referrer not found";
+                        
+                        const currentCount = refDocData.data().referral_count || 0;
+                        const currentEarnings = refDocData.data().referral_earnings || 0;
+
+                        t.update(refUserRef, {
+                            referral_count: currentCount + 1,
+                            referral_earnings: currentEarnings + bonusAmount
+                        });
+
+                        t.set(newUserRef, userData);
+                    });
+                } else {
+                    await db.collection('users').doc(uid).set(userData);
+                }
+            } else {
+                await db.collection('users').doc(uid).set(userData);
+            }
+
+            logActivity({ type: 'register', title: 'Account Created', message: 'Welcome to UC Ghor', ref_type: null, ref_id: null });
+            document.getElementById('loader').style.display = 'none';
+
+        } catch (error) {
+            document.getElementById('loader').style.display = 'none';
+            alert("Error: " + error.message);
+        }
+    }
+
+    function handleLogout() { if(confirm("Are you sure?")) auth.signOut(); }
+
+    function handleForgotPassword() {
+        const email = document.getElementById('loginEmail').value.trim();
+        if (!email) { alert("Please enter your email first"); return; }
+        const loader = document.getElementById('loader');
+        loader.style.display = 'flex';
+        auth.sendPasswordResetEmail(email)
+            .then(() => {
+                loader.style.display = 'none';
+                alert("Password reset link has been sent to your email.");
+            })
+            .catch((error) => {
+                loader.style.display = 'none';
+                alert("Error: " + error.message);
+            });
+    }
+
+    // ================== UI UPDATES ==================
+    function updateUI(user) {
+        document.getElementById('headerBalance').innerText = user.balance.toFixed(2);
+        document.getElementById('acBalance').innerText = user.balance.toFixed(2);
+        document.getElementById('largeBalance').innerText = user.balance.toFixed(2);
+        document.getElementById('profileName').innerText = user.name;
+        document.getElementById('sideName').innerText = "Hi, " + user.name;
+        document.getElementById('sideEmail').innerText = user.email;
+        document.getElementById('profileEmail').innerText = user.email;
+        document.getElementById('profilePhone').innerText = user.phone;
+        document.getElementById('profilePin').innerText = user.pin;
+        
+        document.getElementById('ref_code').innerText = user.referral_code || '----';
+        document.getElementById('ref_count').innerText = user.referral_count ? user.referral_count : 0;
+        document.getElementById('ref_earnings').innerText = user.referral_earnings ? user.referral_earnings.toFixed(0) : 0;
+
+        calculateStats();
+    }
+
+    function calculateStats() {
+        if(!currentUserUid) return;
+        db.collection('orders').where('user_uid', '==', currentUserUid).get().then((snap) => {
+            let weekly = 0; let total = 0; let totalCount = snap.size;
+            const oneWeekAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+            snap.forEach(doc => {
+                const o = doc.data();
+                if(o.status === 'Approved' || o.status === 'Complete') {
+                    total += parseFloat(o.price);
+                    if(o.timestamp && o.timestamp.toMillis() > oneWeekAgo) weekly += parseFloat(o.price);
+                }
+            });
+            document.getElementById('weeklySpent').innerText = weekly.toFixed(0);
+            document.getElementById('totalSpent').innerText = total.toFixed(0);
+            document.getElementById('totalOrder').innerText = totalCount;
+        });
+    }
+
+    // ================== ACTIVITY LOG ==================
+    function logActivity(data) {
+      if (!currentUserUid) return;
+      db.collection('activities').add({
+        user_uid: currentUserUid,
+        type: data.type || '', title: data.title || '', message: data.message || '',
+        ref_type: data.ref_type || null, ref_id: data.ref_id || null,
+        created_at: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(err => console.log("Log err:", err));
+    }
+    
+    function fetchActivities() {
+      const container = document.getElementById('activityListContainer');
+      container.innerHTML = '<div style="text-align:center;">Loading...</div>';
+      if (!currentUserUid) return;
+      db.collection('activities').where('user_uid', '==', currentUserUid).orderBy('created_at', 'desc').limit(50).get()
+        .then((snap) => {
+          if (snap.empty) { container.innerHTML = '<div class="empty-state">No activity found</div>'; return; }
+          let html = '';
+          snap.forEach(doc => {
+            const a = doc.data();
+            const date = a.created_at ? a.created_at.toDate().toLocaleString() : '';
+            html += `<div class="card" style="margin:8px 0; cursor:pointer;" onclick="openActivityTarget('${a.ref_type}', '${a.ref_id}')">
+              <h4>${a.title}</h4><p style="font-size:12px;">${a.message}</p><small style="color:#777;">${date}</small>
+            </div>`;
+          });
+          container.innerHTML = html;
+        });
+    }
+
+    function openActivityTarget(type, id) {
+      if(type === 'order') openOrderDetails(id);
+      else if(type === 'transaction') openTrxDetails(id);
+      else if(type === 'ticket') openTicketDetails(id);
+    }
+
+    // ================== NOTIFICATIONS ==================
+    function listenToNotifications(uid) {
+      if (notifListener) notifListener();
+      const listContainer = document.getElementById('notifListContainer');
+      const badge = document.getElementById('notifBadge');
+      notifListener = db.collection('notifications').where('user_uid', '==', uid).orderBy('created_at', 'desc').limit(50)
+        .onSnapshot((snap) => {
+          unreadCount = 0;
+          if (snap.empty) { listContainer.innerHTML = '<div class="empty-state">No notifications</div>'; badge.style.display='none'; return; }
+          let html = '';
+          snap.forEach(doc => {
+            const n = doc.data();
+            if(n.status === 'unread') unreadCount++;
+            html += `<div class="card" style="opacity:${n.status==='unread'?1:0.6}; cursor:pointer;" onclick="openNotification('${doc.id}')">
+              <h4>${n.title}</h4><p style="font-size:12px;">${n.message}</p>
+            </div>`;
+          });
+          listContainer.innerHTML = html;
+          if(unreadCount > 0) { badge.innerText = unreadCount; badge.style.display='inline-block'; } 
+          else badge.style.display='none';
+        });
+    }
+
+    function openNotification(id) {
+      const ref = db.collection('notifications').doc(id);
+      ref.get().then(doc => {
+        if(doc.exists) {
+          const n = doc.data();
+          if(n.status === 'unread') ref.update({status: 'read'});
+          if(n.type === 'order') openOrderDetails(n.related_id);
+          else if(n.type === 'transaction') openTrxDetails(n.related_id);
+        }
+      });
+    }
+
+    // ================== SETTINGS ==================
+    function prefillSettingsForm() {
+      if (!currentUserData) return;
+      document.getElementById('st_name').value = currentUserData.name || '';
+      document.getElementById('st_phone').value = currentUserData.phone || '';
+      document.getElementById('st_email').value = currentUserData.email || '';
+    }
+    
+    function handleProfileUpdate() {
+        const name = document.getElementById('st_name').value.trim();
+        const phone = document.getElementById('st_phone').value.trim();
+        if(!name || !phone) return alert("Fill all fields");
+        db.collection('users').doc(currentUserUid).update({name:name, phone:phone})
+          .then(() => alert("Profile Updated"));
+    }
+
+    function handleChangePassword() {
+        const p1 = document.getElementById('st_new_pass').value;
+        const p2 = document.getElementById('st_new_pass2').value;
+        if(!p1 || p1 !== p2) return alert("Passwords do not match");
+        auth.currentUser.updatePassword(p1).then(() => {
+          alert("Password Updated");
+          document.getElementById('st_new_pass').value = '';
+          document.getElementById('st_new_pass2').value = '';
+        }).catch(e => alert(e.message));
+    }
+
+    // ================== REFERRAL ==================
+    function copyReferralCode() {
+        navigator.clipboard.writeText(document.getElementById('ref_code').innerText);
+        alert("Copied!");
+    }
+    
+    function loadReferralDetails() {
+        const code = currentUserData.referral_code;
+        document.getElementById('refd_code').innerText = code || '---';
+        document.getElementById('refd_count').innerText = currentUserData.referral_count || 0;
+        document.getElementById('refd_earnings').innerText = currentUserData.referral_earnings || 0;
+        
+        const list = document.getElementById('refUserList');
+        list.innerHTML = 'Loading...';
+        if(!code) return list.innerHTML = 'No code found';
+        
+        db.collection('users').where('referred_by_code', '==', code).orderBy('regDate', 'desc').limit(50).get()
+          .then(snap => {
+              if(snap.empty) { list.innerHTML = '<div class="empty-state">No referrals yet</div>'; return; }
+              let html = '';
+              snap.forEach(doc => {
+                  const u = doc.data();
+                  html += `<div style="padding:10px; border-bottom:1px solid #eee;"><b>${u.name}</b><br><small>${u.phone}</small></div>`;
+              });
+              list.innerHTML = html;
+          });
+    }
+
+    // ================== FIXED LIVE CHAT (WHATSAPP STYLE) ==================
+    
+    // FIX: Function now only handles logic, no recursive routing
+    function openLiveChat() {
+        if (!currentUserUid) return alert("Login first");
+        
+        // 1. Switch UI
+        router('livechat'); 
+        
+        // 2. Load logic
+        document.getElementById('chatUserNameDisplay').innerText = "Support Admin";
+        const container = document.getElementById('liveChatMessages');
+        container.innerHTML = '<div class="empty-state" style="color:#888;">Connecting...</div>';
+        
+        if (supportChatListener) supportChatListener(); // Clear old listener
+        
+        // Listen to messages subcollection for THIS user
+        // Path: support_chats/{uid}/messages
+        const messagesRef = db.collection('support_chats').doc(currentUserUid).collection('messages');
+        
+        supportChatListener = messagesRef.orderBy('timestamp', 'asc').onSnapshot(snap => {
+            if(snap.empty) { 
+                container.innerHTML = '<div class="empty-state" style="color:#888;">Say Hello 👋<br>Admin will reply here.</div>'; 
+                return; 
+            }
+            
+            let html = '';
+            snap.forEach(d => {
+                const m = d.data();
+                
+                // FIX: Check sender type correctly
+                // If sender is 'user', show on Right. If 'admin', show on Left.
+                const isUser = (m.sender === 'user'); 
+                
+                const time = m.timestamp ? new Date(m.timestamp.seconds * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '...';
+                
+                html += `
+                <div class="chat-bubble ${isUser ? 'chat-msg-right' : 'chat-msg-left'}">
+                    ${m.text}
+                    <span class="chat-time">${time}</span>
+                </div>
+                <div style="clear:both;"></div>`;
+            });
+            
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight; // Auto scroll to bottom
+        });
+    }
+
+    function sendLiveChatMessage() {
+        const txt = document.getElementById('liveChatInput').value.trim();
+        if(!txt) return;
+        
+        // Path: support_chats/{uid}/messages
+        const ref = db.collection('support_chats').doc(currentUserUid);
+        const batch = db.batch();
+        
+        // Add message to subcollection
+        const msgRef = ref.collection('messages').doc();
+        batch.set(msgRef, { 
+            sender: 'user', 
+            text: txt, 
+            timestamp: firebase.firestore.FieldValue.serverTimestamp() 
+        });
+        
+        // Update main document metadata (so Admin knows there is a new message)
+        batch.set(ref, { 
+            user_uid: currentUserUid,
+            user_name: currentUserData.name,
+            user_phone: currentUserData.phone,
+            last_message: txt, 
+            last_sender: 'user', 
+            last_time: firebase.firestore.FieldValue.serverTimestamp() 
+        }, {merge:true});
+        
+        batch.commit().then(() => {
+            document.getElementById('liveChatInput').value = '';
+        }).catch(e => alert("Error sending: " + e.message));
+    }
+
+
+    // ================== SUPPORT TICKETS ==================
+    function fetchTickets() {
+        const list = document.getElementById('ticketListContainer');
+        list.innerHTML = 'Loading...';
+        
+        db.collection('tickets')
+          .where('user_uid', '==', currentUserUid)
+          .orderBy('updated_at', 'desc')
+          .limit(50)
+          .onSnapshot(snap => {
+             if(snap.empty) { list.innerHTML = '<div class="empty-state">No tickets found</div>'; return; }
+             
+             let html = '';
+             snap.forEach(doc => {
+                 const t = doc.data();
+                 let badge = t.status === 'Resolved' ? 'sb-approved' : (t.status === 'Closed' ? 'sb-rejected' : 'sb-processing');
+                 
+                 html += `<div class="card" onclick="openTicketDetails('${doc.id}')" style="cursor:pointer; position:relative;">
+                   <div style="display:flex; justify-content:space-between; align-items:center;">
+                       <div>
+                           <h4 style="font-size:15px; margin-bottom:4px;">${t.subject}</h4>
+                           <small style="color:#777;">ID: ${doc.id.substr(0,8)}...</small>
+                       </div>
+                       <span class="status-badge ${badge}">${t.status}</span>
+                   </div>
+                   <div style="font-size:11px; color:#999; margin-top:8px; text-align:right;">Last Update: ${t.updated_at ? t.updated_at.toDate().toLocaleDateString() : 'Just now'}</div>
+                 </div>`;
+             });
+             list.innerHTML = html;
+          });
+    }
+    
+    function openNewTicketPage() { 
+        document.getElementById('tk_subject').value=''; 
+        document.getElementById('tk_message').value=''; 
+        router('ticket-new'); 
+    }
+    
+    function submitNewTicket() {
+        const sub = document.getElementById('tk_subject').value.trim();
+        const msg = document.getElementById('tk_message').value.trim();
+        
+        if(!sub || !msg) return alert("Please fill all fields");
+        
+        const btn = document.querySelector('#pg-ticket-new button.btn-primary');
+        btn.disabled = true; btn.innerText = "Creating...";
+
+        const ref = db.collection('tickets').doc();
+        const batch = db.batch();
+        
+        batch.set(ref, { 
+            user_uid: currentUserUid,
+            user_phone: currentUserData.phone,
+            subject: sub, 
+            status: 'Open', 
+            created_at: firebase.firestore.FieldValue.serverTimestamp(), 
+            updated_at: firebase.firestore.FieldValue.serverTimestamp() 
+        });
+        
+        const msgRef = ref.collection('messages').doc();
+        batch.set(msgRef, { 
+            sender: 'user', 
+            text: msg, 
+            timestamp: firebase.firestore.FieldValue.serverTimestamp() 
+        });
+        
+        batch.commit().then(() => {
+            logActivity({type:'ticket_created', title:'Ticket Created', message:sub, ref_type:'ticket', ref_id:ref.id});
+            alert("Ticket Created Successfully!");
+            btn.disabled = false; btn.innerText = "Submit Ticket";
+            router('tickets');
+        }).catch(err => {
+            alert("Error: " + err.message);
+            btn.disabled = false; btn.innerText = "Submit Ticket";
+        });
+    }
+    
+    let currentTicketId = null;
+    function openTicketDetails(id) {
+        currentTicketId = id;
+        if(ticketMessagesListener) ticketMessagesListener(); 
+        
+        router('ticket-details');
+        document.getElementById('ticketMessagesContainer').innerHTML = '<div class="empty-state">Loading conversation...</div>';
+
+        db.collection('tickets').doc(id).get().then(doc => {
+            if(!doc.exists) return alert("Ticket not found");
+            const t = doc.data();
+            document.getElementById('tdk_subject').innerText = t.subject;
+            document.getElementById('tdk_id').innerText = "ID: " + id;
+            const badge = document.getElementById('tdk_status');
+            badge.innerText = t.status;
+            badge.className = "status-badge " + (t.status === 'Resolved' ? 'sb-approved' : (t.status === 'Closed' ? 'sb-rejected' : 'sb-processing'));
+        });
+            
+        const container = document.getElementById('ticketMessagesContainer');
+        ticketMessagesListener = db.collection('tickets').doc(id).collection('messages')
+            .orderBy('timestamp','asc')
+            .onSnapshot(snap => {
+                if(snap.empty) { container.innerHTML = '<div class="empty-state">No messages</div>'; return; }
+                let html = '';
+                snap.forEach(d => {
+                    const m = d.data();
+                    const isUser = m.sender === 'user';
+                    html += `
+                    <div style="display:flex; flex-direction:column; align-items:${isUser ? 'flex-end' : 'flex-start'}; margin-bottom:10px;">
+                        <div style="background:${isUser ? '#dcf8c6' : '#fff'}; color:#000; padding:8px 12px; border-radius:8px; max-width:80%; font-size:14px; box-shadow:0 1px 2px rgba(0,0,0,0.1);">
+                            ${m.text}
+                        </div>
+                        <small style="font-size:10px; color:#999; margin-top:2px;">${m.timestamp ? new Date(m.timestamp.seconds * 1000).toLocaleTimeString([],{hour:'2-digit', minute:'2-digit'}) : '...'}</small>
+                    </div>`;
+                });
+                container.innerHTML = html;
+                container.scrollTop = container.scrollHeight;
+            });
+    }
+    
+    function sendTicketReply() {
+        const txt = document.getElementById('tdk_reply').value.trim();
+        if(!txt) return;
+        
+        const ref = db.collection('tickets').doc(currentTicketId);
+        const batch = db.batch();
+        
+        batch.set(ref.collection('messages').doc(), { 
+            sender: 'user', 
+            text: txt, 
+            timestamp: firebase.firestore.FieldValue.serverTimestamp() 
+        });
+        batch.update(ref, { 
+            status: 'Open',
+            updated_at: firebase.firestore.FieldValue.serverTimestamp() 
+        });
+        
+        batch.commit().then(() => {
+            document.getElementById('tdk_reply').value = '';
+        });
+    }
+
+    // ================== SEARCH & FILTERS ==================
+    function applyOrderFilters() {
+        orderFilterStatus = document.getElementById('orderFilterStatus').value;
+        orderFilterText = document.getElementById('orderFilterText').value.trim().toLowerCase();
+        fetchOrders();
+    }
+    function resetOrderFilters() {
+        orderFilterStatus = 'ALL'; orderFilterText = '';
+        document.getElementById('orderFilterStatus').value = 'ALL'; document.getElementById('orderFilterText').value = '';
+        fetchOrders();
+    }
+    function applyTrxFilters() {
+        trxFilterStatus = document.getElementById('trxFilterStatus').value;
+        trxFilterText = document.getElementById('trxFilterText').value.trim().toLowerCase();
+        fetchTransactions();
+    }
+    function resetTrxFilters() {
+        trxFilterStatus = 'ALL'; trxFilterText = '';
+        document.getElementById('trxFilterStatus').value = 'ALL'; document.getElementById('trxFilterText').value = '';
+        fetchTransactions();
+    }
+
+    // ================== DETAILS PAGES & LISTS ==================
+    function fetchOrders() {
+        const container = document.getElementById('orderListContainer');
+        container.innerHTML = '<div style="text-align:center;">Loading...</div>';
+        db.collection('orders').where('user_uid', '==', currentUserUid).orderBy('timestamp', 'desc').limit(50).get()
+          .then(snap => {
+              if(snap.empty) { container.innerHTML = '<div class="empty-state">No orders</div>'; return; }
+              let html = ''; let hasMatch = false;
+              snap.forEach(doc => {
+                  const o = doc.data();
+                  if(orderFilterStatus !== 'ALL' && o.status !== orderFilterStatus) return;
+                  if(orderFilterText) {
+                      if(!(o.title||'').toLowerCase().includes(orderFilterText) && !(o.uid||'').toLowerCase().includes(orderFilterText)) return;
+                  }
+                  hasMatch = true;
+                  let badge = o.status === 'Approved' ? 'sb-approved' : (o.status === 'Rejected' ? 'sb-rejected' : 'sb-processing');
+                  let border = o.status === 'Approved' ? 'st-approved' : (o.status === 'Rejected' ? 'st-rejected' : 'st-processing');
+                  html += `<div class="order-item ${border}" onclick="openOrderDetails('${doc.id}')">
+                      <div style="display:flex; justify-content:space-between;"><b>${o.title}</b><span class="status-badge ${badge}">${o.status}</span></div>
+                      <div style="font-size:12px; color:#666; margin-top:5px;">UID: ${o.uid} | Price: ${o.price}</div>
+                  </div>`;
+              });
+              container.innerHTML = hasMatch ? html : '<div class="empty-state">No matching orders</div>';
+          });
+    }
+
+    function openOrderDetails(id) {
+        document.getElementById('loader').style.display='flex';
+        db.collection('orders').doc(id).get().then(doc => {
+            document.getElementById('loader').style.display='none';
+            if(!doc.exists) return alert("Not found");
+            const o = doc.data();
+            document.getElementById('od_title').innerText = o.title;
+            document.getElementById('od_id').innerText = "ID: " + id;
+            document.getElementById('od_date').innerText = o.date;
+            document.getElementById('od_uid').innerText = o.uid;
+            document.getElementById('od_method').innerText = o.method;
+            document.getElementById('od_price').innerText = o.price;
+            document.getElementById('od_note').innerText = o.note || "No note";
+            const badge = document.getElementById('od_status_badge');
+            badge.innerText = o.status;
+            badge.className = "status-badge " + (o.status === 'Approved' ? 'sb-approved' : (o.status === 'Rejected' ? 'sb-rejected' : 'sb-processing'));
+            router('order-details');
+        });
+    }
+
+    function fetchTransactions() {
+        const container = document.getElementById('trxListContainer');
+        container.innerHTML = '<div style="text-align:center;">Loading...</div>';
+        db.collection('transactions').where('user_uid', '==', currentUserUid).orderBy('timestamp', 'desc').limit(50).get()
+          .then(snap => {
+              if(snap.empty) { container.innerHTML = '<div class="trx-row" style="text-align:center;">No Data</div>'; return; }
+              let html = ''; let hasMatch = false;
+              snap.forEach(doc => {
+                  const t = doc.data();
+                  if(trxFilterStatus !== 'ALL' && t.status !== trxFilterStatus) return;
+                  if(trxFilterText) {
+                      if(!(t.trx||'').toLowerCase().includes(trxFilterText) && !(t.method||'').toLowerCase().includes(trxFilterText)) return;
+                  }
+                  hasMatch = true;
+                  let badge = t.status === 'Approved' ? 'sb-approved' : (t.status === 'Rejected' ? 'sb-rejected' : 'sb-processing');
+                  let border = t.status === 'Approved' ? 'st-approved' : (t.status === 'Rejected' ? 'st-rejected' : 'st-processing');
+                  html += `<div class="trx-row ${border}" style="border-left:3px solid;" onclick="openTrxDetails('${doc.id}')">
+                      <div class="trx-meta"><b>${t.date.split(',')[0]}</b><br>${t.method}</div>
+                      <div><span class="trx-id">#${t.trx}</span><span class="status-badge ${badge}">${t.status}</span></div>
+                      <div style="font-weight:bold;">${t.amount} ৳</div>
+                  </div>`;
+              });
+              container.innerHTML = hasMatch ? html : '<div class="trx-row" style="text-align:center;">No Match</div>';
+          });
+    }
+
+    function openTrxDetails(id) {
+        document.getElementById('loader').style.display='flex';
+        db.collection('transactions').doc(id).get().then(doc => {
+            document.getElementById('loader').style.display='none';
+            if(!doc.exists) return alert("Not found");
+            const t = doc.data();
+            document.getElementById('td_trx').innerText = "#" + t.trx;
+            document.getElementById('td_id').innerText = "ID: " + id;
+            document.getElementById('td_date').innerText = t.date;
+            document.getElementById('td_amount').innerText = t.amount;
+            document.getElementById('td_method').innerText = t.method;
+            document.getElementById('td_admin_number').innerText = t.adminNumber;
+            document.getElementById('td_user_phone').innerText = t.user_phone;
+            document.getElementById('td_note').innerText = t.note || "No note";
+            const badge = document.getElementById('td_status_badge');
+            badge.innerText = t.status;
+            badge.className = "status-badge " + (t.status === 'Approved' ? 'sb-approved' : (t.status === 'Rejected' ? 'sb-rejected' : 'sb-processing'));
+            router('trx-details');
+        });
+    }
+
+    // ================== STANDARD FUNCTIONS ==================
+    function renderDynamicHome() {
+        const container = document.getElementById('dynamicGamesContainer');
+        db.collection('games').where('active', '==', 'YES').orderBy('sort_order', 'asc').get().then(gameSnap => {
+            container.innerHTML = "";
+            gameSnap.forEach(gameDoc => {
+                const game = gameDoc.data();
+                const section = document.createElement('div');
+                section.innerHTML = `<div class="section-title">${game.name}</div>`;
+                const grid = document.createElement('div');
+                grid.className = "grid-container";
+                section.appendChild(grid);
+                container.appendChild(section);
+                db.collection('products').where('game_key', '==', game.key).where('active', '==', 'YES').orderBy('sort_order', 'asc').get().then(prodSnap => {
+                      prodSnap.forEach(prodDoc => {
+                          const prod = prodDoc.data();
+                          grid.innerHTML += `<div class="product-item" onclick="openOrderPage('${prod.product_key}', '${prod.title}')">
+                                <img src="${prod.image_url}" alt="${prod.title}"><h4>${prod.title}</h4></div>`;
+                      });
+                });
+            });
+        });
+    }
+
+    function renderSlider() {
+        const wrapper = document.getElementById('sliderWrapper');
+        db.collection('sliders').orderBy('sort_order').get().then(snap => {
+            wrapper.innerHTML = '';
+            let count = 0;
+            snap.forEach(doc => {
+                count++;
+                wrapper.innerHTML += `<div class="slider-slide"><img src="${doc.data().url}"></div>`;
+            });
+            let slideIndex = 0;
+            if(window.sliderInterval) clearInterval(window.sliderInterval);
+            if(count > 1) {
+                window.sliderInterval = setInterval(() => {
+                    slideIndex++; if(slideIndex >= count) slideIndex = 0;
+                    wrapper.style.transform = `translateX(-${slideIndex * 100}%)`;
+                }, 3000);
+            }
+        });
+    }
+
+    function renderOffers() {
+        const container = document.getElementById('offerListContainer');
+        const section = document.getElementById('hotProductsSection');
+        db.collection('hot_products').get().then(snap => {
+            if(snap.empty) { section.style.display = 'none'; return; }
+            section.style.display = 'block';
+            container.innerHTML = "";
+            snap.forEach(doc => {
+                const o = doc.data();
+                container.innerHTML += `<div class="card" style="padding:0; overflow:hidden; text-align:center; cursor:pointer;" onclick="openOrderPage('${o.product_key}', '${o.title}', ${o.price})">
+                    <img src="${o.image_url}" style="width:100%; display:block; max-height:150px; object-fit:cover;">
+                    <div style="padding:10px;"><h4>${o.title} - ${o.price} TK</h4></div></div>`;
+            });
+        });
+    }
+
+    // ================== ORDER PROCESS ==================
+    let selectedOrder = {}; let payMethod = 'wallet';
+    function openOrderPage(productKey, title, fixedPrice = null) {
+        selectedOrder = { title: title, price: 0, productKey: productKey };
+        document.getElementById('orderTitleDisplay').innerText = title;
+        document.getElementById('orderPriceDisplay').innerText = "0 TK";
+        if(currentUserData) document.getElementById('orderPageBalance').innerText = currentUserData.balance.toFixed(2);
+        document.getElementById('playerIdInput').value = '';
+        const gridContainer = document.getElementById('packageGridContainer');
+        const selectionSection = document.getElementById('packageSelectionSection');
+        
+        if (fixedPrice !== null) {
+            selectedOrder.price = fixedPrice;
+            document.getElementById('orderPriceDisplay').innerText = fixedPrice + " TK";
+            selectionSection.style.display = 'none';
+        } else {
+            selectionSection.style.display = 'block';
+            gridContainer.innerHTML = '<div style="grid-column: span 2; text-align:center;">Loading Packages...</div>';
+            db.collection('packages').where('product_key', '==', productKey).orderBy('sort_order', 'asc').get().then(snap => {
+                  gridContainer.innerHTML = '';
+                  if(snap.empty) { gridContainer.innerHTML = '<div style="grid-column: span 2; text-align:center;">No packages found</div>'; return; }
+                  window.currentPackages = [];
+                  snap.forEach(doc => {
+                      const pkg = doc.data();
+                      window.currentPackages.push(pkg);
+                      const index = window.currentPackages.length - 1;
+                      gridContainer.innerHTML += `<div class="package-card" onclick="selectPackage(${index}, this)">
+                            <div class="pkg-check-icon"><i class="fas fa-check-circle"></i></div>
+                            <div class="pkg-name">${pkg.name}</div><div class="pkg-price">${pkg.price} TK</div></div>`;
+                  });
+              });
+        }
+        router('order-form');
+    }
+
+    function selectPackage(index, el) {
+        document.querySelectorAll('.package-card').forEach(c => c.classList.remove('active-pkg'));
+        el.classList.add('active-pkg');
+        const pkg = window.currentPackages[index];
+        selectedOrder.price = pkg.price;
+        selectedOrder.packageName = pkg.name;
+        document.getElementById('orderPriceDisplay').innerText = pkg.price + " TK";
+    }
+
+    function selectPayOption(el, method) {
+        document.querySelectorAll('.pay-option-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        payMethod = method;
+    }
+    function checkUID() { alert("নাম চেক করা হচ্ছে... (Demo)"); }
+
+    async function confirmOrder() {
+        if(!confirm("Confirm order?")) return;
+        const uid = document.getElementById('playerIdInput').value;
+        if(!uid) return alert("Please Enter Player ID");
+        if(!selectedOrder.price || selectedOrder.price <= 0) return alert("Select a package");
+        if(currentUserData.balance < selectedOrder.price) {
+            alert("Insufficient Balance");
+            return router('addmoney');
+        }
+        const btn = document.getElementById('btnConfirmOrder');
+        btn.disabled = true; btn.innerText = "Processing...";
+        const titleText = selectedOrder.packageName ? `${selectedOrder.title} (${selectedOrder.packageName})` : selectedOrder.title;
+
+        try {
+            await db.runTransaction(async (t) => {
+                const userRef = db.collection('users').doc(currentUserUid);
+                const doc = await t.get(userRef);
+                const newBalance = doc.data().balance - selectedOrder.price;
+                if (newBalance < 0) throw "Insufficient funds";
+                t.update(userRef, { balance: newBalance });
+                const orderRef = db.collection('orders').doc();
+                t.set(orderRef, {
+                    user_uid: currentUserUid, title: titleText, price: selectedOrder.price,
+                    uid: uid, status: 'Processing', date: new Date().toLocaleString(),
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    method: payMethod, user_phone: currentUserData.phone
+                });
+                return orderRef.id;
+            }).then((orderId) => {
+                logActivity({ type:'order_created', title:'Order Placed', message:titleText + ' - ' + selectedOrder.price + 'TK', ref_type:'order', ref_id:orderId });
+                alert("অর্ডার সফল হয়েছে!");
+                router('orders');
+            });
+        } catch (e) { alert("Transaction Failed: " + e); }
+        btn.disabled = false; btn.innerText = "Buy Now";
+    }
+
+    // ================== ADD MONEY ==================
+    let amData = { amount: 50, method: {}, trx: '' }; let availableMethods = [];
+    function renderPaymentMethods() {
+        const container = document.getElementById('paymentMethodsContainer');
+        container.innerHTML = 'Loading...';
+        db.collection('payment_methods').get().then(snap => {
+            container.innerHTML = ''; availableMethods = [];
+            snap.forEach(doc => {
+                const m = doc.data(); availableMethods.push(m);
+                const index = availableMethods.length - 1;
+                container.innerHTML += `<div class="method-box" onclick="amSelectMethod(${index})">
+                    <img src="${m.icon}"><div class="method-name">${m.name}</div></div>`;
+            });
+        });
+    }
+
+    function amGoToStep2() {
+        let val = parseFloat(document.getElementById('amAmount').value);
+        let min = globalConfig.min_add_money || 50;
+        if(val < min) return alert(`Min amount ${min} Tk`);
+        amData.amount = val;
+        document.getElementById('displayAmount').innerText = amData.amount;
+        document.getElementById('am_step1').style.display = 'none';
+        document.getElementById('am_step2').style.display = 'block';
+    }
+
+    function amSelectMethod(index) {
+        amData.method = availableMethods[index];
+        document.getElementById('finalAm').innerText = amData.amount;
+        const card = document.getElementById('instructionCard');
+        card.style.background = amData.method.color || '#e73627';
+        document.getElementById('dialCode').innerText = amData.method.dial;
+        document.getElementById('adminNumber').innerText = amData.method.number;
+        document.getElementById('am_step2').style.display = 'none';
+        document.getElementById('am_step3').style.display = 'block';
+    }
+
+    function resetAddMoney() {
+        document.getElementById('am_step1').style.display = 'block';
+        document.getElementById('am_step2').style.display = 'none';
+        document.getElementById('am_step3').style.display = 'none';
+    }
+
+    function submitVerify() {
+        const trx = document.getElementById('trxIDInput').value;
+        if(!trx) return alert("Enter Trx ID");
+        const btn = document.getElementById('btnSubmitTrx');
+        btn.disabled = true; btn.innerText = "Checking...";
+
+        db.collection('transactions').add({
+            user_uid: currentUserUid, trx: trx, amount: amData.amount,
+            method: amData.method.name, adminNumber: amData.method.number,
+            status: 'Processing', date: new Date().toLocaleString(),
+            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+            user_phone: currentUserData.phone
+        }).then((docRef) => {
+            logActivity({ type:'transaction_submitted', title:'Add Money', message:amData.amount + ' Tk via ' + amData.method.name, ref_type:'transaction', ref_id:docRef.id });
+            alert("Request Received");
+            document.getElementById('trxIDInput').value = '';
+            btn.disabled = false; btn.innerText = "VERIFY";
+            resetAddMoney();
+            router('transactions');
+        }).catch((err) => {
+            alert("Error: " + err);
+            btn.disabled = false; btn.innerText = "VERIFY";
+        });
+    }
+
+    // ================== TUTORIALS ==================
+    function renderVideos(page) {
+        const container = page === 'home' ? document.getElementById('videoListContainer') : document.getElementById('addMoneyVideoContainer');
+        const queryPage = page === 'home' ? 'how_to_work' : 'add_money_help';
+        container.innerHTML = "Loading...";
+        db.collection('tutorials').where('page', '==', queryPage).get().then(snap => {
+            container.innerHTML = "";
+            if(snap.empty && page === 'home') container.innerHTML = "<p>No videos found</p>";
+            snap.forEach(doc => {
+                const v = doc.data();
+                if(page === 'home') {
+                    container.innerHTML += `<div class="video-card" onclick="window.open('${v.video_url}','_blank')">
+                        <div class="video-thumb"><i class="fas fa-play-circle" style="font-size:50px; color:white;"></i></div>
+                        <div class="video-info"><h4>${v.title}</h4><p>Click to watch</p></div></div>`;
+                } else {
+                    container.innerHTML = `<h5 style="margin-bottom:5px;">How to add money</h5>
+                    <div style="background:#000; height:150px; display:flex; justify-content:center; align-items:center; color:white; border-radius:8px; cursor:pointer;" onclick="window.open('${v.video_url}','_blank')">
+                        <i class="fas fa-play-circle" style="font-size:40px;"></i></div>`;
+                }
+            });
+        });
+    }
+
+    // ================== ROUTING (FIXED LOOP) ==================
+    function router(pageId) {
+        // Hide Main App if on auth pages
+        if(pageId === 'login' || pageId === 'register') {
+             document.getElementById('main-app').classList.add('hide');
+        } else {
+             document.getElementById('main-app').classList.remove('hide');
+        }
+
+        // Hide all pages
+        document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+        document.getElementById('pg-login').classList.remove('active');
+        document.getElementById('pg-register').classList.remove('active');
+
+        // Show requested page
+        document.getElementById('pg-' + pageId).classList.add('active');
+            
+        // Nav styling
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        let navBtn = document.getElementById('nav-' + (pageId === 'order-form' ? 'home' : pageId));
+        if(navBtn) navBtn.classList.add('active');
+            
+        // Page Specific Logic
+        if(pageId === 'transactions') fetchTransactions();
+        if(pageId === 'orders') fetchOrders();
+        if(pageId === 'addmoney') { renderPaymentMethods(); renderVideos('addmoney'); }
+        if(pageId === 'howtowork') renderVideos('home');
+        if(pageId === 'settings') prefillSettingsForm();
+        if(pageId === 'activity') fetchActivities();
+        if(pageId === 'referral') loadReferralDetails();
+        if(pageId === 'tickets') fetchTickets();
+        
+        // FIX: Removed 'openLiveChat()' call here to stop infinite loop
+        // openLiveChat handles its own logic when called from the button
+        
+        window.scrollTo(0,0);
+    }
+
+    function toggleSideMenu() {
+        const menu = document.getElementById('sideMenu');
+        const overlay = document.getElementById('overlay');
+        if(menu.classList.contains('open')) { menu.classList.remove('open'); overlay.classList.remove('active'); }
+        else { menu.classList.add('open'); overlay.classList.add('active'); }
+    }
+    function openContactModal() { document.getElementById('contactModal').style.display = 'flex'; }
+    function closeContactModal() { document.getElementById('contactModal').style.display = 'none'; }
+
+</script>
+
+</body>
+</html>
